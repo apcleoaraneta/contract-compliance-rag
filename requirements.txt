@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+qdrant-client
+pymupdf
+pypdf
+python-dotenv
+python-multipart
+sqlalchemy
+httpx
+pydantic
+google-genai
+rank-bm25
+pytest

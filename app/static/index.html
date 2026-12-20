@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contract Compliance Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-subtle: #f3f1ec;
+      --ink: #18181b;
+      --ink-secondary: #52525b;
+      --ink-muted: #71717a;
+      --border: #e4e2dc;
+      --border-strong: #c9c5bc;
+      --accent: #1d3557;
+      --accent-hover: #14263f;
+      --critical-bg: #fef2f2;
+      --critical-ink: #991b1b;
+      --high-bg: #fff7ed;
+      --high-ink: #9a3412;
+      --medium-bg: #fefce8;
+      --medium-ink: #854d0e;
+      --low-bg: #f0fdf4;
+      --low-ink: #166534;
+      --radius: 12px;
+      --focus: 0 0 0 3px rgba(29, 53, 87, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: #dbe4ee;
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.1rem, 4vw, 2.85rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--ink-secondary);
+      max-width: 64ch;
+      font-size: 0.95rem;
+    }
+
+    .header-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .link-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .link-btn:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      margin-top: 32px;
+    }
+
+    @media (max-width: 820px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-note {
+      margin: 0 0 18px;
+      font-size: 0.875rem;
+      color: var(--ink-secondary);
+    }
+
+    .dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      padding: 32px 20px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: #f4f6fa;
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-title {
+      font-weight: 500;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .drop-hint {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .selected-file {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      font-family: "JetBrains Mono", monospace;
+      min-height: 1.3em;
+    }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #ffffff;
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 150ms ease, opacity 150ms ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .secondary-btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+
+    .secondary-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .sample-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sample-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    .sample-name {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.8rem;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .sample-run {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .sample-run:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .sample-run:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    details.api-key-box {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--ink-secondary);
+    }
+
+    details.api-key-box summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .key-input {
+      flex: 1;
+      padding: 8px 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .status-strip {
+      margin-top: 24px;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      display: none;
+    }
+
+    .status-strip.visible {
+      display: block;
+    }
+
+    .steps-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+    }
+
+    .step {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-muted);
+    }
+
+    .step .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .step.active {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .step.active .dot {
+      background: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .step.done {
+      color: var(--low-ink);
+      font-weight: 500;
+    }
+
+    .step.done .dot {
+      background: var(--low-ink);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .error-banner {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      background: var(--critical-bg);
+      color: var(--critical-ink);
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    .results-section {
+      margin-top: 32px;
+      display: none;
+    }
+
+    .results-section.visible {
+      display: block;
+    }
+
+    .summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 20px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .summary-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-CRITICAL { background: var(--critical-bg); color: var(--critical-ink); }
+    .badge-HIGH { background: var(--high-bg); color: var(--high-ink); }
+    .badge-REVIEW_REQUIRED { background: var(--high-bg); color: var(--high-ink); }
+    .badge-MEDIUM { background: var(--medium-bg); color: var(--medium-ink); }
+    .badge-LOW { background: var(--low-bg); color: var(--low-ink); }
+
+    .doc-label {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .count-label {
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cat-cell {
+      font-weight: 500;
+      white-space: nowrap;
+      text-transform: capitalize;
+    }
+
+    .page-cell {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .excerpt-quote {
+      margin-top: 6px;
+      padding-left: 10px;
+      border-left: 1px solid var(--border-strong);
+      color: var(--ink-secondary);
+      font-size: 0.82rem;
+    }
+
+    .empty-state {
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--ink-secondary);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Contract Compliance Review</h1>
+        <p class="subtitle">
+          Hybrid Qdrant + BM25 retrieval, Gemini structured clause extraction, deterministic Python policy rules, and automated PDF violation highlighting.
+        </p>
+      </div>
+      <div class="header-links">
+        <a class="link-btn" href="/docs" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          API Docs
+        </a>
+        <a class="link-btn" href="/health" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Health
+        </a>
+      </div>
+    </header>
+
+    <main>
+      <section class="workspace">
+        <div class="panel">
+          <h2>Upload a contract PDF</h2>
+          <p class="panel-note">PDF files up to 10 MB are validated, normalized, indexed, and audited across 8 SaaS policies.</p>
+
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="fileInput" accept=".pdf,application/pdf" />
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span class="drop-title">Drop a PDF here or click to browse</span>
+            <span class="drop-hint">Checked against Termination, Liability, Governing Law, Auto-Renewal, IP, NDA, Assignment, and DPA</span>
+          </label>
+
+          <div class="selected-file" id="selectedFile">No file selected</div>
+
+          <div class="actions-row">
+            <button type="button" class="primary-btn" id="reviewBtn" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Run Compliance Review
+            </button>
+          </div>
+
+          <div class="api-key-box" id="accessKeyBox" hidden>
+            <div style="font-weight: 500; color: var(--ink);">Server access key required</div>
+            <div class="key-row">
+              <input type="password" id="apiKeyInput" class="key-input" placeholder="Enter server access key" autocomplete="off" />
+              <button type="button" id="applyKeyBtn" class="sample-run">Unlock</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Built-in sample contracts</h2>
+          <p class="panel-note">Run an instant end-to-end audit on public B2B SaaS contracts bundled in this repository.</p>
+          <div class="sample-list" id="sampleList">
+            <div class="panel-note">Loading bundled samples...</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="status-strip" id="statusStrip" aria-live="polite">
+        <div class="steps-row">
+          <span class="step" id="stepIngest"><span class="dot"></span>1. Ingesting and indexing PDF</span>
+          <span class="step" id="stepReview"><span class="dot"></span>2. Auditing 8 policy categories</span>
+          <span class="step" id="stepAnnotate"><span class="dot"></span>3. Highlighting violations in PDF</span>
+        </div>
+      </div>
+
+      <div class="error-banner" id="errorBanner" role="alert"></div>
+
+      <section class="results-section" id="resultsSection">
+        <div class="summary-bar">
+          <div class="summary-meta">
+            <span class="badge" id="overallBadge">LOW</span>
+            <span class="doc-label" id="resultFilename"></span>
+            <span class="count-label" id="resultCounts"></span>
+          </div>
+          <button type="button" class="secondary-btn" id="downloadBtn" style="display: none;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Highlighted PDF
+          </button>
+        </div>
+
+        <div class="table-wrap" id="tableWrap"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const selectedFile = document.getElementById("selectedFile");
+    const reviewBtn = document.getElementById("reviewBtn");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const applyKeyBtn = document.getElementById("applyKeyBtn");
+    const accessKeyBox = document.getElementById("accessKeyBox");
+    const sampleList = document.getElementById("sampleList");
+    const statusStrip = document.getElementById("statusStrip");
+    const errorBanner = document.getElementById("errorBanner");
+    const resultsSection = document.getElementById("resultsSection");
+    const overallBadge = document.getElementById("overallBadge");
+    const resultFilename = document.getElementById("resultFilename");
+    const resultCounts = document.getElementById("resultCounts");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const tableWrap = document.getElementById("tableWrap");
+
+    const stepIngest = document.getElementById("stepIngest");
+    const stepReview = document.getElementById("stepReview");
+    const stepAnnotate = document.getElementById("stepAnnotate");
+
+    let currentFile = null;
+    let currentDownloadUrl = "";
+    let currentDownloadName = "reviewed_contract.pdf";
+    let isBusy = false;
+
+    function authHeaders() {
+      const key = apiKeyInput.value.trim();
+      return key ? { "X-API-Key": key } : {};
+    }
+
+    function setStepState(activeStep) {
+      statusStrip.classList.add("visible");
+      const order = [stepIngest, stepReview, stepAnnotate];
+      order.forEach((el, idx) => {
+        el.classList.remove("active", "done");
+        if (idx < activeStep) el.classList.add("done");
+        else if (idx === activeStep) el.classList.add("active");
+      });
+    }
+
+    function showError(message) {
+      errorBanner.textContent = message;
+      errorBanner.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBanner.textContent = "";
+      errorBanner.classList.remove("visible");
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      reviewBtn.disabled = busy || !currentFile;
+      document.querySelectorAll(".sample-run").forEach((btn) => {
+        btn.disabled = busy;
+      });
+    }
+
+    async function parseError(resp) {
+      if (resp.status === 401 && accessKeyBox) {
+        accessKeyBox.hidden = false;
+      }
+      try {
+        const data = await resp.json();
+        return data.detail || `Request failed (${resp.status})`;
+      } catch {
+        return `Request failed (${resp.status})`;
+      }
+    }
+
+    function normalizeSeverity(sev) {
+      const val = String(sev || "LOW").toUpperCase();
+      return ["CRITICAL", "HIGH", "REVIEW_REQUIRED", "MEDIUM", "LOW"].includes(val) ? val : "LOW";
+    }
+
+    function renderResults(filename, reviewData, downloadUrl) {
+      const overall = normalizeSeverity(reviewData.overall_risk);
+      overallBadge.textContent = `Overall: ${overall.replace("_", " ")}`;
+      overallBadge.className = `badge badge-${overall}`;
+      resultFilename.textContent = filename;
+
+      const findings = Array.isArray(reviewData.findings) ? reviewData.findings : [];
+      const violations = findings.filter((f) => f.requires_review);
+      resultCounts.textContent = `${violations.length} flagged violation(s) out of ${findings.length} finding(s)`;
+
+      if (downloadUrl && downloadUrl.startsWith("/api/download/")) {
+        currentDownloadUrl = downloadUrl;
+        const baseName = String(filename || "contract").replace(/\.pdf$/i, "");
+        currentDownloadName = `${baseName}_REVIEWED.pdf`;
+        downloadBtn.style.display = "inline-flex";
+      } else {
+        currentDownloadUrl = "";
+        downloadBtn.style.display = "none";
+      }
+
+      tableWrap.replaceChildren();
+
+      if (findings.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No policy violations detected across the 8 reviewed categories.";
+        tableWrap.appendChild(empty);
+      } else {
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headRow = document.createElement("tr");
+        ["Category", "Severity", "Finding & Excerpt", "Contract vs. Policy", "Page"].forEach((label) => {
+          const th = document.createElement("th");
+          th.textContent = label;
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        findings.forEach((f) => {
+          const tr = document.createElement("tr");
+
+          const tdCat = document.createElement("td");
+          tdCat.className = "cat-cell";
+          tdCat.textContent = String(f.category || "").replace(/_/g, " ");
+          tr.appendChild(tdCat);
+
+          const tdSev = document.createElement("td");
+          const sev = normalizeSeverity(f.severity);
+          const badge = document.createElement("span");
+          badge.className = `badge badge-${sev}`;
+          badge.textContent = sev;
+          tdSev.appendChild(badge);
+          tr.appendChild(tdSev);
+
+          const tdIssue = document.createElement("td");
+          const issueText = document.createElement("div");
+          issueText.textContent = f.issue || "No description provided.";
+          tdIssue.appendChild(issueText);
+          if (f.contract_excerpt) {
+            const quote = document.createElement("div");
+            quote.className = "excerpt-quote";
+            quote.textContent = `"${f.contract_excerpt}"`;
+            tdIssue.appendChild(quote);
+          }
+          tr.appendChild(tdIssue);
+
+          const tdVal = document.createElement("td");
+          const cv = document.createElement("div");
+          cv.textContent = `Contract: ${f.contract_value || "N/A"}`;
+          const pr = document.createElement("div");
+          pr.style.color = "var(--ink-secondary)";
+          pr.style.fontSize = "0.82rem";
+          pr.style.marginTop = "4px";
+          pr.textContent = `Policy: ${f.policy_requirement || "N/A"}`;
+          tdVal.appendChild(cv);
+          tdVal.appendChild(pr);
+          tr.appendChild(tdVal);
+
+          const tdPage = document.createElement("td");
+          tdPage.className = "page-cell";
+          tdPage.textContent = `p. ${f.page ?? "?"}`;
+          tr.appendChild(tdPage);
+
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+      }
+
+      resultsSection.classList.add("visible");
+    }
+
+    async function runFullPipeline(ingestPromise) {
+      clearError();
+      resultsSection.classList.remove("visible");
+      setBusy(true);
+      setStepState(0);
+
+      try {
+        const ingestResp = await ingestPromise;
+        if (!ingestResp.ok) throw new Error(await parseError(ingestResp));
+        const ingestData = await ingestResp.json();
+
+        setStepState(1);
+        const reviewResp = await fetch(`/api/review-all/${encodeURIComponent(ingestData.document_id)}`, {
+          method: "POST",
+          headers: authHeaders(),
+        });
+        if (!reviewResp.ok) throw new Error(await parseError(reviewResp));
+        const reviewData = await reviewResp.json();
+
+        setStepState(2);
+        const annotateResp = await fetch(`/api/annotate/${encodeURIComponent(ingestData.document_id)}`, {
+          method: "POST",
+          headers: authHeaders(),
+        });
+        let downloadUrl = "";
+        if (annotateResp.ok) {
+          const annotateData = await annotateResp.json();
+          downloadUrl = annotateData.download_url || "";
+        }
+
+        setStepState(3);
+        renderResults(ingestData.filename, reviewData, downloadUrl);
+      } catch (err) {
+        showError(err.message || "Unexpected error while reviewing contract.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    fileInput.addEventListener("change", () => {
+      currentFile = fileInput.files[0] || null;
+      selectedFile.textContent = currentFile ? `${currentFile.name} (${Math.round(currentFile.size / 1024)} KB)` : "No file selected";
+      reviewBtn.disabled = isBusy || !currentFile;
+    });
+
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+      });
+    });
+
+    dropzone.addEventListener("drop", (e) => {
+      const dropped = e.dataTransfer && e.dataTransfer.files[0];
+      if (dropped) {
+        currentFile = dropped;
+        selectedFile.textContent = `${dropped.name} (${Math.round(dropped.size / 1024)} KB)`;
+        reviewBtn.disabled = isBusy;
+      }
+    });
+
+    reviewBtn.addEventListener("click", () => {
+      if (!currentFile || isBusy) return;
+      const formData = new FormData();
+      formData.append("file", currentFile);
+      runFullPipeline(fetch("/api/ingest", {
+        method: "POST",
+        headers: authHeaders(),
+        body: formData,
+      }));
+    });
+
+    async function loadSamples() {
+      try {
+        const resp = await fetch("/api/samples", { headers: authHeaders() });
+        if (!resp.ok) throw new Error(await parseError(resp));
+        if (accessKeyBox) accessKeyBox.hidden = true;
+        const data = await resp.json();
+        const files = Array.isArray(data.samples) ? data.samples : [];
+        sampleList.replaceChildren();
+
+        if (files.length === 0) {
+          const note = document.createElement("div");
+          note.className = "panel-note";
+          note.textContent = "No sample PDFs found in data/samples.";
+          sampleList.appendChild(note);
+          return;
+        }
+
+        files.forEach((name) => {
+          const row = document.createElement("div");
+          row.className = "sample-item";
+
+          const label = document.createElement("span");
+          label.className = "sample-name";
+          label.textContent = name;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sample-run";
+          btn.textContent = "Review";
+          btn.addEventListener("click", () => {
+            if (isBusy) return;
+            runFullPipeline(fetch(`/api/ingest-sample/${encodeURIComponent(name)}`, {
+              method: "POST",
+              headers: authHeaders(),
+            }));
+          });
+
+          row.appendChild(label);
+          row.appendChild(btn);
+          sampleList.appendChild(row);
+        });
+      } catch (err) {
+        sampleList.replaceChildren();
+        const note = document.createElement("div");
+        note.className = "panel-note";
+        note.textContent = `Could not load sample list: ${err.message}`;
+        sampleList.appendChild(note);
+      }
+    }
+
+    downloadBtn.addEventListener("click", async () => {
+      if (!currentDownloadUrl) return;
+      clearError();
+      downloadBtn.disabled = true;
+      try {
+        const resp = await fetch(currentDownloadUrl, { headers: authHeaders() });
+        if (!resp.ok) throw new Error(await parseError(resp));
+        const blob = await resp.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        try {
+          const tempLink = document.createElement("a");
+          tempLink.href = blobUrl;
+          tempLink.download = currentDownloadName;
+          document.body.appendChild(tempLink);
+          tempLink.click();
+          tempLink.remove();
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        }
+      } catch (err) {
+        showError(err.message || "Could not download highlighted PDF.");
+      } finally {
+        downloadBtn.disabled = false;
+      }
+    });
+
+    applyKeyBtn.addEventListener("click", () => {
+      clearError();
+      loadSamples();
+    });
+
+    apiKeyInput.addEventListener("change", () => {
+      clearError();
+      loadSamples();
+    });
+
+    apiKeyInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        clearError();
+        loadSamples();
+      }
+    });
+
+    loadSamples();
+  </script>
+</body>
+</html>

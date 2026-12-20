@@ -1,0 +1,208 @@
+{
+  "total_cases": 24,
+  "tp": 10,
+  "fp": 0,
+  "tn": 14,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "false_alarm_rate": 0.0,
+  "schema_pass_rate": 1.0,
+  "elapsed_seconds": 111.2,
+  "mismatches": [],
+  "details": [
+    {
+      "contract": "clean_compliant_saas",
+      "category": "termination",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "liability",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "governing_law",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "auto_renewal",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "intellectual_property",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "confidentiality",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "assignment",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "clean_compliant_saas",
+      "category": "data_processing",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "termination",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "liability",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "governing_law",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "auto_renewal",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "intellectual_property",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "confidentiality",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "assignment",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "high_risk_trap_saas",
+      "category": "data_processing",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "termination",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 1
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "liability",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "governing_law",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "auto_renewal",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "intellectual_property",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "confidentiality",
+      "expected_violation": true,
+      "predicted_violation": true,
+      "outcome": "TP",
+      "findings_count": 1
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "assignment",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    },
+    {
+      "contract": "subtle_edge_cases_saas",
+      "category": "data_processing",
+      "expected_violation": false,
+      "predicted_violation": false,
+      "outcome": "TN",
+      "findings_count": 0
+    }
+  ]
+}

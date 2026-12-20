@@ -1,0 +1,56 @@
+[
+  {
+    "id": "clean_compliant_saas",
+    "filename": "clean_compliant_saas.pdf",
+    "pages": {
+      "1": "MASTER SAAS SUBSCRIPTION AGREEMENT\n\n1. Termination. Either party may terminate this Agreement for convenience upon 30 days prior written notice to the other party.\n\n2. Limitation of Liability. Each party's aggregate liability under this Agreement is capped at 1x the total contract value paid in the preceding twelve months.\n\n3. Governing Law. This Agreement shall be governed by and construed in accordance with the laws of the State of Delaware, United States.\n\n4. Subscription Term and Renewal. This Agreement does not automatically renew. Any renewal requires a new signed order form.",
+      "2": "5. Intellectual Property. Acme retains all rights, title, and interest in its preexisting IP, platform, and tools. Client receives a non-exclusive license to use the deliverables.\n\n6. Confidentiality. Both parties agree to mutual non-disclosure obligations that survive for 3 years post-termination.\n\n7. Assignment. Acme may assign this Agreement without prior consent in the event of a merger, acquisition, or sale of substantially all assets.\n\n8. Data Processing. Because the Services process personal data (PII), the parties have executed Acme's Standard DPA and comply with GDPR and CCPA."
+    },
+    "expected_violations": {
+      "termination": false,
+      "liability": false,
+      "governing_law": false,
+      "auto_renewal": false,
+      "intellectual_property": false,
+      "confidentiality": false,
+      "assignment": false,
+      "data_processing": false
+    }
+  },
+  {
+    "id": "high_risk_trap_saas",
+    "filename": "high_risk_trap_saas.pdf",
+    "pages": {
+      "1": "VENDOR SOFTWARE AGREEMENT\n\n1. Termination. Client requires 90 days prior written notice before Vendor may terminate this Agreement.\n\n2. Liability. Vendor accepts unlimited liability for all claims, losses, and consequential damages arising under this Agreement.\n\n3. Governing Law. This Agreement shall be governed exclusively by the laws of England and Wales (UK).\n\n4. Renewal. This Agreement shall automatically renew for successive 12-month periods unless cancelled at least 60 days before the end of the term.",
+      "2": "5. Intellectual Property. Client owns all preexisting IP and Vendor hereby assigns all rights in its underlying software tools and code to Client.\n\n6. Confidentiality. Confidentiality obligations under this Agreement shall survive indefinitely in perpetuity.\n\n7. Assignment. Prior written consent from Client is strictly required for any assignment, including in the event of a merger or acquisition.\n\n8. Data Processing. Although personal data (PII) is processed, no DPA is attached and this Agreement does not comply with GDPR or CCPA."
+    },
+    "expected_violations": {
+      "termination": true,
+      "liability": true,
+      "governing_law": true,
+      "auto_renewal": true,
+      "intellectual_property": true,
+      "confidentiality": true,
+      "assignment": true,
+      "data_processing": true
+    }
+  },
+  {
+    "id": "subtle_edge_cases_saas",
+    "filename": "subtle_edge_cases_saas.pdf",
+    "pages": {
+      "1": "CLOUD SERVICES ORDER FORM\n\n1. Termination. Either party may terminate this Agreement upon 15 days prior written notice.\n\n2. Limitation of Liability. Total aggregate liability of either party shall not exceed the fees paid by Client during the 12 months preceding the claim.\n\n3. Governing Law. Any dispute under this Agreement shall be governed by the laws of Singapore.\n\n4. Renewal. There is no automatic renewal under this Agreement; subscriptions end automatically on the expiration date.",
+      "2": "5. Intellectual Property. Acme retains sole ownership of all preexisting IP and platform software; Client receives a non-exclusive license to use the deliverables.\n\n6. Confidentiality. All confidentiality and non-disclosure obligations survive indefinitely following termination.\n\n7. Assignment. Acme may freely assign this Agreement without consent in connection with a merger or acquisition.\n\n8. Data Processing. Both parties have signed the Standard DPA covering all PII and warrant compliance with GDPR and CCPA."
+    },
+    "expected_violations": {
+      "termination": false,
+      "liability": false,
+      "governing_law": true,
+      "auto_renewal": false,
+      "intellectual_property": false,
+      "confidentiality": true,
+      "assignment": false,
+      "data_processing": false
+    }
+  }
+]

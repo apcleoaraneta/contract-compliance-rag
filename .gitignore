@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite*
+local_qdrant_db/
+data/raw/*
+!data/raw/.gitkeep
+.DS_Store
+Thumbs.db
