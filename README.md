@@ -1,6 +1,6 @@
 # Contract Compliance RAG
 
-A FastAPI RAG system that ingests B2B SaaS legal contracts (PDF), retrieves relevant clauses using Hybrid Search (Qdrant dense vectors + BM25 + Reciprocal Rank Fusion), extracts structured findings with Google Gemini, enforces deterministic Python policy rules, and generates highlighted PDFs pinpointing each violation.
+A **v1 working prototype** FastAPI RAG system that ingests B2B SaaS legal contracts (PDF), retrieves relevant clauses using Hybrid Search (Qdrant dense vectors + BM25 + Reciprocal Rank Fusion), extracts structured findings with Google Gemini, enforces deterministic Python policy rules, and generates highlighted PDFs pinpointing each violation.
 
 ## Architecture
 
@@ -33,8 +33,8 @@ PDF Highlighting (POST /api/annotate/{document_id} -> GET /api/download/{filenam
 
 ## Evaluation & Testing
 
-### Automated Compliance Evaluation (`evals/run_eval.py`)
-Measured against `evals/dataset.json` (3 labeled B2B SaaS contracts x 8 policy categories = 24 test cases covering a clean compliant contract, a high-risk trap contract, and subtle edge cases such as `"fees paid during the 12 months preceding the claim"` and `"no automatic renewal"`):
+### Synthetic Smoke Benchmark (`evals/run_eval.py`)
+Measured against `evals/dataset.json` (3 short synthetic B2B SaaS contracts x 8 policy categories = 24 labeled cases covering a clean compliant contract, a high-risk trap contract, and edge-case phrasing such as `"fees paid during the 12 months preceding the claim"` and `"no automatic renewal"`):
 
 | Metric | Score |
 |---|---|
@@ -45,7 +45,7 @@ Measured against `evals/dataset.json` (3 labeled B2B SaaS contracts x 8 policy c
 | False-Alarm Rate | 0.0% |
 | JSON Schema Pass Rate | 100.0% |
 
-*Default model: `gemini-3.5-flash-lite` with automatic failover to `gemini-3.5-flash` on 429/503 errors.*
+*Note: This 24-case suite is a controlled synthetic smoke test used for regression checks, not a claim of 100% real-world legal accuracy. Accuracy on longer, messier real-world agreements (cross-referenced clauses, multi-column layouts, or scanned pages) is expected to be lower; expanding to a larger real-world CUAD benchmark is planned for v2. Default model: `gemini-3.5-flash-lite` with automatic failover to `gemini-3.5-flash` on 429/503 errors.*
 
 ### Automated Test Suite (`pytest -v`)
 - **52 offline unit, API security, and multi-threaded stress tests** covering chunking edge cases, PDF limits, hybrid RRF fusion, all 8 policy rules, prompt-injection boundaries, path/symlink traversal, rate limiting, orphan cleanup, and SQLite WAL concurrency.
@@ -119,3 +119,12 @@ python evals/run_eval.py
 docker build -t contract-compliance-rag .
 docker run --env-file .env -p 8000:8000 contract-compliance-rag
 ```
+
+## Current Limitations & v2 Roadmap
+
+This repository is an active v1 prototype built for B2B SaaS contract review. Known limitations and planned improvements:
+
+- **Evaluation Coverage:** Current metrics come from a 24-case synthetic smoke suite; v2 will add a larger human-labeled real-world benchmark drawn from CUAD / public SaaS agreements.
+- **Scanned PDFs & Complex Tables:** Text extraction currently uses `pypdf` and rejects image-only PDFs cleanly (`422`); v2 will add OCR / multimodal extraction for scanned contracts and dense pricing/liability tables.
+- **Cross-Referenced Clauses:** Clauses that defer terms to another section (e.g., *"Subject to Section 14.3..."*) can span multiple chunks; v2 will add parent-document / section-level retrieval expansion.
+- **Single-Node Defaults:** Local Qdrant disk storage and SQLite WAL work well for local dev and single-container demos, while multi-worker production scale requires hosted Qdrant + PostgreSQL and a background job queue for large contracts.
