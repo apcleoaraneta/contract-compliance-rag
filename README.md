@@ -1,6 +1,8 @@
 # Contract Compliance RAG
 
-A **v1 working prototype** FastAPI RAG system that ingests B2B SaaS legal contracts (PDF), retrieves relevant clauses using Hybrid Search (Qdrant dense vectors + BM25 + Reciprocal Rank Fusion), extracts structured findings with Google Gemini, enforces deterministic Python policy rules, and generates highlighted PDFs pinpointing each violation.
+Upload a B2B SaaS contract PDF, check it against 8 common legal risk rules, and download a highlighted PDF pinpointing each risky clause. Built with FastAPI, hybrid search (Qdrant + BM25 + RRF), Google Gemini, and deterministic Python policy rules.
+
+![Contract Compliance RAG UI](docs/ui-preview.png)
 
 ## Architecture
 
@@ -23,72 +25,18 @@ PDF Highlighting (POST /api/annotate/{document_id} -> GET /api/download/{filenam
   -> PyMuPDF atomically highlights verbatim violating excerpts by severity color
 ```
 
-## Key Engineering Features
+## How It Works
 
-- **Hybrid Retrieval + RRF:** Combines batched Gemini dense embeddings (`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`) with paginated `BM25Okapi` keyword search fused via Reciprocal Rank Fusion so both semantic paraphrases and exact legal terms (`GDPR`, `CCPA`, `DPA`, `30 days`, `Delaware`) rank at the top.
-- **Deterministic Policy Guardrails:** The LLM extracts clause values and verbatim excerpts into strict Pydantic `Literal` schemas (`ReviewResult`) under isolated `<contract_evidence>` prompt boundaries, while hardcoded deterministic Python rules in `app/review/rules.py` and `app/review/policy_engine.py` compute the final risk level so neither model drift nor embedded prompt injection can weaken thresholds.
-- **Built-in Web UI:** Single-page compliance dashboard served directly at `/` with PDF drag-and-drop upload, 1-click bundled SaaS sample audits, live 3-step pipeline progress, and highlighted PDF downloads (no separate frontend build needed).
-- **Real-World PDF Cleaning:** Normalizes `\xa0` non-breaking spaces and irregular line breaks found in real SEC/EDGAR and Word-exported legal PDFs before splitting at paragraph, sentence, or word boundaries.
-- **Security & Reliability Controls:** Audited with a dedicated Red-Team / Blue-Team review covering `os.path.realpath` symlink and path-traversal containment, opaque UUID filenames on disk, scoped `_REVIEWED.pdf` downloads, `%PDF-` magic-byte and page/character/chunk limits, failed-ingest orphan cleanup, per-IP sliding-window rate limiting, UTF-8 constant-time `X-API-Key` verification, strict HTTP security headers (CSP, `X-Frame-Options`, `nosniff`, `Cache-Control: private, no-store`), SQLite WAL mode, clean Qdrant shutdown via FastAPI lifespan, and a non-root Docker image.
+- **Hybrid Retrieval + RRF:** Combines Gemini dense embeddings (`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`) with `BM25Okapi` keyword search fused via Reciprocal Rank Fusion so both paraphrased clauses and exact terms (`GDPR`, `CCPA`, `DPA`, `30 days`, `Delaware`) surface near the top.
+- **Deterministic Policy Engine:** Gemini extracts clause values and verbatim quotes into Pydantic `Literal` schemas (`ReviewResult`) inside `<contract_evidence>` prompt boundaries, then plain Python rules in `app/review/rules.py` and `app/review/policy_engine.py` decide the final risk level so model drift or prompt injection inside a contract cannot weaken thresholds.
+- **Built-in Web UI:** Single-page interface served at `/` with PDF drag-and-drop upload, bundled sample SaaS contracts, live review progress, and highlighted PDF downloads.
+- **PDF Cleanup & Highlighting:** Normalizes `\xa0` non-breaking spaces and irregular line breaks before chunking, then uses PyMuPDF to highlight violating excerpts back onto a downloadable `_REVIEWED.pdf`.
+- **Upload & API Guardrails:** Checks `%PDF-` magic bytes, page/character/chunk limits, and `os.path.realpath` path containment; stores uploads under opaque UUID filenames; applies per-IP rate limiting, optional `X-API-Key` auth, security headers, SQLite WAL mode, and a non-root Docker image.
 
-## Evaluation & Testing
+## Testing & Evals
 
-### Synthetic Smoke Benchmark (`evals/run_eval.py`)
-Measured against `evals/dataset.json` (3 short synthetic B2B SaaS contracts x 8 policy categories = 24 labeled cases covering a clean compliant contract, a high-risk trap contract, and edge-case phrasing such as `"fees paid during the 12 months preceding the claim"` and `"no automatic renewal"`):
-
-| Metric | Score |
-|---|---|
-| Total Labeled Cases | 24 (TP=10, FP=0, TN=14, FN=0) |
-| Precision | 100.0% |
-| Recall | 100.0% |
-| F1 Score | 100.0% |
-| False-Alarm Rate | 0.0% |
-| JSON Schema Pass Rate | 100.0% |
-
-*Note: This 24-case suite is a controlled synthetic smoke test used for regression checks, not a claim of 100% real-world legal accuracy. Accuracy on longer, messier real-world agreements (cross-referenced clauses, multi-column layouts, or scanned pages) is expected to be lower; expanding to a larger real-world CUAD benchmark is planned for v2. Default model: `gemini-3.5-flash-lite` with automatic failover to `gemini-3.5-flash` on 429/503 errors.*
-
-### Automated Test Suite (`pytest -v`)
-- **52 offline unit, API security, and multi-threaded stress tests** covering chunking edge cases, PDF limits, hybrid RRF fusion, all 8 policy rules, prompt-injection boundaries, path/symlink traversal, rate limiting, orphan cleanup, and SQLite WAL concurrency.
-- Runs automatically on every push and pull request via `.github/workflows/ci.yml`.
-
-## Project Structure
-
-```text
-app/
-├── main.py                  # FastAPI entry point, lifespan, CORS, security headers
-├── config.py                # Centralized .env configuration
-├── api/
-│   └── routes.py            # Hardened REST endpoints and rate limiting
-├── static/
-│   └── index.html           # Built-in single-page review UI (served at /)
-├── storage/
-│   ├── database.py          # SQLAlchemy engine (Postgres or SQLite WAL fallback)
-│   ├── models.py            # ORM tables (DBDocument, DBReview, DBReviewFinding)
-│   └── vector_store.py      # Thread-safe Qdrant client (cloud or local disk)
-├── documents/
-│   ├── schemas.py           # Document and Chunk Pydantic models
-│   ├── pdf_loader.py        # pypdf extractor with page and character caps
-│   ├── chunker.py           # Whitespace normalization + boundary-aware chunker
-│   └── annotator.py         # Atomic PyMuPDF PDF clause highlighter
-├── rag/
-│   ├── embeddings.py        # Batched Google GenAI embeddings (768 dims, retry backoff)
-│   ├── indexer.py           # Chunk -> batch embed -> Qdrant upsert
-│   ├── retriever.py         # Hybrid Qdrant + paginated BM25 + RRF retriever
-│   └── prompt_builder.py    # System instruction + escaped <contract_evidence> prompt
-└── review/
-    ├── schemas.py           # Literal-constrained Finding and ReviewResult schemas
-    ├── analyzer.py          # Gemini structured output caller with retries/fallback
-    ├── rules.py             # Deterministic checkers for all 8 policy categories
-    ├── policy_engine.py     # Exact-category deterministic risk override engine
-    └── pipeline.py          # Query expansion, fail-closed parallel review runner
-evals/
-├── dataset.json             # 24 labeled B2B SaaS compliance test cases
-├── run_eval.py              # Isolated end-to-end evaluation harness
-└── results.json             # Latest benchmark report
-tests/
-├── unit/                    # Chunker, PDF loader, retriever, rules & policy tests
-└── api/                     # Route security, auth, traversal, rate-limit & WAL tests
-```
+- **Unit, API & Concurrency Tests (`pytest -v`):** 52 offline tests covering chunking edge cases, PDF limits, hybrid RRF fusion, all 8 policy rules, prompt-injection boundaries, path traversal, rate limiting, orphan cleanup, and SQLite WAL concurrency. Runs automatically on push via `.github/workflows/ci.yml`.
+- **Evals (`evals/run_eval.py`):** Runs end-to-end against `evals/dataset.json` (3 short synthetic SaaS contracts x 8 policy categories = 24 labeled cases, including tricky phrasing like `"fees paid during the 12 months preceding the claim"` and `"no automatic renewal"`). All 24/24 cases pass on `gemini-3.5-flash-lite` (with fallback to `gemini-3.5-flash` on 429/503 errors). This is a small regression check for prompt and rule changes rather than a real-world legal accuracy benchmark; a larger CUAD-based evaluation is planned for v2.
 
 ## Quick Start
 
