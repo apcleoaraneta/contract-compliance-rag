@@ -1,78 +1,59 @@
 # Contract Compliance RAG
 
-Upload a B2B SaaS contract PDF, check it against 8 common legal risk rules, and download a highlighted PDF pinpointing each risky clause. Built with FastAPI, hybrid search (Qdrant + BM25 + RRF), Google Gemini, and deterministic Python policy rules.
-
 ![Contract Compliance RAG UI](docs/ui-preview.png)
 
-## Architecture
+Upload a B2B SaaS contract PDF, check it against 8 common legal risk rules, and download a highlighted PDF pointing to each risky clause.
 
-```text
-PDF Upload / Sample Contract (POST /api/ingest, POST /api/ingest-sample/{filename})
-  -> Validation (PDF extension, size cap, %PDF- magic bytes, page/char limits, realpath containment)
-  -> pypdf text extraction + whitespace normalization (\xa0 / messy line-break cleanup)
-  -> Boundary-aware recursive chunking (1000 chars, 150 overlap)
-  -> Batched Gemini embeddings (gemini-embedding-001, 768 dims, 429/503 retry backoff) -> Qdrant
+Every flagged clause comes with the verbatim excerpt, the contract value compared against policy, and the page number so you can verify it yourself instead of trusting an LLM summary.
 
-Contract Review (POST /api/review-all/{document_id})
-  -> 8 isolated policy categories run concurrently (ThreadPoolExecutor)
-  -> Legal synonym query expansion per category
-  -> Hybrid retrieval: Qdrant cosine search + paginated BM25Okapi fused via RRF (k=60)
-  -> Google Gemini structured Pydantic output (system instruction isolation + model fallback)
-  -> Deterministic Python Policy Engine overrides final severity and risk (fail-closed)
-  -> Review and findings persisted via SQLAlchemy (Postgres or local SQLite WAL fallback)
+## Quickstart
 
-PDF Highlighting (POST /api/annotate/{document_id} -> GET /api/download/{filename})
-  -> PyMuPDF atomically highlights verbatim violating excerpts by severity color
-```
-
-## How It Works
-
-- **Hybrid Retrieval + RRF:** Combines Gemini dense embeddings (`RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`) with `BM25Okapi` keyword search fused via Reciprocal Rank Fusion so both paraphrased clauses and exact terms (`GDPR`, `CCPA`, `DPA`, `30 days`, `Delaware`) surface near the top.
-- **Deterministic Policy Engine:** Gemini extracts clause values and verbatim quotes into Pydantic `Literal` schemas (`ReviewResult`) inside `<contract_evidence>` prompt boundaries, then plain Python rules in `app/review/rules.py` and `app/review/policy_engine.py` decide the final risk level so model drift or prompt injection inside a contract cannot weaken thresholds.
-- **Built-in Web UI:** Single-page interface served at `/` with PDF drag-and-drop upload, bundled sample SaaS contracts, live review progress, and highlighted PDF downloads.
-- **PDF Cleanup & Highlighting:** Normalizes `\xa0` non-breaking spaces and irregular line breaks before chunking, then uses PyMuPDF to highlight violating excerpts back onto a downloadable `_REVIEWED.pdf`.
-- **Upload & API Guardrails:** Checks `%PDF-` magic bytes, page/character/chunk limits, and `os.path.realpath` path containment; stores uploads under opaque UUID filenames; applies per-IP rate limiting, optional `X-API-Key` auth, security headers, SQLite WAL mode, and a non-root Docker image.
-
-## Testing & Evals
-
-- **Unit, API & Concurrency Tests (`pytest -v`):** 52 offline tests covering chunking edge cases, PDF limits, hybrid RRF fusion, all 8 policy rules, prompt-injection boundaries, path traversal, rate limiting, orphan cleanup, and SQLite WAL concurrency. Runs automatically on push via `.github/workflows/ci.yml`.
-- **Evals (`evals/run_eval.py`):** Runs end-to-end against `evals/dataset.json` (3 short synthetic SaaS contracts x 8 policy categories = 24 labeled cases, including tricky phrasing like `"fees paid during the 12 months preceding the claim"` and `"no automatic renewal"`). All 24/24 cases pass on `gemini-3.5-flash-lite` (with fallback to `gemini-3.5-flash` on 429/503 errors). This is a small regression check for prompt and rule changes rather than a real-world legal accuracy benchmark; a larger CUAD-based evaluation is planned for v2.
-
-## Quick Start
-
-### 1. Local Setup
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
 ```
-Set your `GEMINI_API_KEY` inside `.env` (leave `QDRANT_URL` and `DATABASE_URL` empty to use local Qdrant and SQLite automatically).
 
-### 2. Start the App
+Add your `GEMINI_API_KEY` to `.env` (leave `QDRANT_URL` and `DATABASE_URL` empty to use local Qdrant and SQLite automatically), then start the server:
+
 ```powershell
 uvicorn app.main:app --reload
 ```
-- Built-in Web UI: `http://127.0.0.1:8000/`
-- Interactive Swagger API Docs: `http://127.0.0.1:8000/docs`
 
-### 3. Run Tests & Evaluation
-```powershell
-pytest -v
-python evals/run_eval.py
-```
+Open `http://127.0.0.1:8000/` for the built-in web UI (includes bundled sample SaaS contracts you can run in one click), or `http://127.0.0.1:8000/docs` for the FastAPI Swagger docs.
 
-### 4. Run with Docker
+With Docker:
+
 ```powershell
 docker build -t contract-compliance-rag .
 docker run --env-file .env -p 8000:8000 contract-compliance-rag
 ```
 
-## Current Limitations & v2 Roadmap
+## How it works
 
-This repository is an active v1 prototype built for B2B SaaS contract review. Known limitations and planned improvements:
+**PDF ingestion and cleanup.** Uploaded PDFs are checked for `.pdf` extension, size cap, `%PDF-` magic bytes, and page/character limits before extraction with `pypdf`. Text goes through whitespace cleanup (real SEC/EDGAR and Word-exported legal PDFs are full of `\xa0` non-breaking spaces and broken line wraps) and boundary-aware chunking (1000 chars, 150 overlap). Chunks are embedded in batches with `gemini-embedding-001` (with retry backoff for 429/503 limits) and stored in Qdrant.
 
-- **Evaluation Coverage:** Current metrics come from a 24-case synthetic smoke suite; v2 will add a larger human-labeled real-world benchmark drawn from CUAD / public SaaS agreements.
-- **Scanned PDFs & Complex Tables:** Text extraction currently uses `pypdf` and rejects image-only PDFs cleanly (`422`); v2 will add OCR / multimodal extraction for scanned contracts and dense pricing/liability tables.
-- **Cross-Referenced Clauses:** Clauses that defer terms to another section (e.g., *"Subject to Section 14.3..."*) can span multiple chunks; v2 will add parent-document / section-level retrieval expansion.
-- **Single-Node Defaults:** Local Qdrant disk storage and SQLite WAL work well for local dev and single-container demos, while multi-worker production scale requires hosted Qdrant + PostgreSQL and a background job queue for large contracts.
+**Hybrid search across 8 categories.** Each review runs all 8 policy categories concurrently (governing law, liability cap, auto renewal, termination notice, confidentiality, assignment, data processing, and IP). For each category, the retriever expands legal synonyms and fuses Qdrant dense vector search with `BM25Okapi` keyword search using Reciprocal Rank Fusion (`k=60`) so both paraphrased clauses and exact terms (`GDPR`, `30 days`, `Delaware`, `2x`) surface near the top.
+
+**LLM extraction, Python decisions.** Gemini (`gemini-3.5-flash-lite`, with automatic fallback to `gemini-3.5-flash`) extracts structured clause values and verbatim quotes into strict Pydantic schemas inside `<contract_evidence>` prompt boundaries. It does not decide the final risk level. Deterministic rules in `app/review/rules.py` and `app/review/policy_engine.py` enforce the actual thresholds (fail-closed) so model drift or prompt injection inside a contract cannot downgrade a violation.
+
+**PDF highlighting and guardrails.** PyMuPDF highlights each violating quote directly on the original PDF and writes an atomic `_REVIEWED.pdf` for download. Files are saved under opaque UUID names with `os.path.realpath` containment checks, per-IP rate limiting, optional `X-API-Key` auth, strict HTTP security headers, SQLite WAL mode, and a non-root Docker image.
+
+## Testing and evals
+
+```powershell
+pytest -v
+python evals/run_eval.py
+```
+
+- **Automated tests (`pytest -v`):** 52 offline unit, API security, and concurrency tests covering chunking edge cases, PDF caps, RRF fusion, all 8 policy rules, prompt-injection boundaries, path traversal, rate limiting, orphan cleanup, and SQLite WAL writes. Runs on every push via `.github/workflows/ci.yml`.
+- **Evals (`evals/run_eval.py`):** Runs end-to-end against `evals/dataset.json` (3 short synthetic SaaS contracts x 8 policy categories = 24 labeled cases, including tricky phrasing like `"fees paid during the 12 months preceding the claim"` and `"no automatic renewal"`). All 24/24 cases pass. This is strictly a small regression check for prompt and rule edits, not a real-world legal accuracy benchmark.
+
+## Limitations
+
+- **Hardcoded policies:** The 8 B2B SaaS rules currently live in Python (`app/review/rules.py`) rather than user-uploaded policy documents.
+- **Small synthetic eval set:** The 24-case suite catches prompt and rule regressions, not edge cases in 60-page real agreements.
+- **No OCR on scanned PDFs:** Text extraction uses `pypdf` and rejects image-only PDFs (`422`). Scanned contracts and dense multi-column tables require OCR or multimodal extraction.
+- **Cross-referenced clauses:** Clauses that point to another section (such as *"Subject to Section 14.3..."*) can miss context without parent-document retrieval.
+- **Single-node local defaults:** Local Qdrant disk storage and SQLite WAL work for local runs and single-container demos, while multi-worker deployments need hosted Qdrant, PostgreSQL, and a background job queue for large PDFs.
